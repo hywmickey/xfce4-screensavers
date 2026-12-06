@@ -1,0 +1,13 @@
+[Desktop Entry]
+Name=Tetris
+Name[zh_CN]=俄罗斯方块
+Comment=Self-playing Tetris screensaver, runs forever
+Comment[zh_CN]=自动对弈的俄罗斯方块屏保，无限运行
+Exec=/usr/libexec/xfce4-screensaver/tetris_screensaver.py --speed 1.0
+TryExec=/usr/libexec/xfce4-screensaver/tetris_screensaver.py
+StartupNotify=false
+Terminal=false
+Type=Application
+Categories=Screensaver;
+OnlyShowIn=XFCE;
+Hidden=true

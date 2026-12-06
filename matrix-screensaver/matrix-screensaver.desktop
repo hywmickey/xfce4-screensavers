@@ -1,0 +1,13 @@
+[Desktop Entry]
+Name=Matrix Code Rain
+Name[zh_CN]=Matrix 数字雨
+Comment=Classic Matrix digital rain screensaver
+Comment[zh_CN]=经典 Matrix 数字雨屏保
+Exec=/usr/libexec/xfce4-screensaver/matrix_screensaver.py --color green --speed 1.0
+TryExec=/usr/libexec/xfce4-screensaver/matrix_screensaver.py
+StartupNotify=false
+Terminal=false
+Type=Application
+Categories=Screensaver;
+OnlyShowIn=XFCE;
+Hidden=true

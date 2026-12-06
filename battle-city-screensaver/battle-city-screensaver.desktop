@@ -1,0 +1,13 @@
+[Desktop Entry]
+Name=Battle City
+Name[zh_CN]=坦克大战
+Comment=Self-playing Battle City screensaver, runs forever
+Comment[zh_CN]=自动对战的坦克大战屏保，无限运行
+Exec=/usr/libexec/xfce4-screensaver/battle_city_screensaver.py --speed 1.0
+TryExec=/usr/libexec/xfce4-screensaver/battle_city_screensaver.py
+StartupNotify=false
+Terminal=false
+Type=Application
+Categories=Screensaver;
+OnlyShowIn=XFCE;
+Hidden=true
