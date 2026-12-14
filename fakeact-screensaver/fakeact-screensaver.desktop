@@ -1,0 +1,13 @@
+[Desktop Entry]
+Name=Fakeact Busy Terminal
+Name[zh_CN]=Fakeact 假装忙碌终端
+Comment=Fake busy-work terminal logs screensaver, inspired by fakeact
+Comment[zh_CN]=伪造忙碌终端日志屏保（25 种编译/安装/下载/构建/扫描日志无限轮播）
+Exec=/usr/libexec/xfce4-screensaver/fakeact_screensaver.py --speed 1.0
+TryExec=/usr/libexec/xfce4-screensaver/fakeact_screensaver.py
+StartupNotify=false
+Terminal=false
+Type=Application
+Categories=Screensaver;
+OnlyShowIn=XFCE;
+Hidden=true

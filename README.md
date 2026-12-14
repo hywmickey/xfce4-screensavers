@@ -1,12 +1,13 @@
 # xfce4-screensavers
 
-三个自定义的 xfce4-screensaver 屏保主题，全部用 Python + cairo 绘制，无需交互、无限自动运行：
+四个自定义的 xfce4-screensaver 屏保主题，全部用 Python + cairo 绘制，无需交互、无限自动运行：
 
 | 目录 | 主题 | 说明 |
 |---|---|---|
 | `tetris-screensaver/` | 俄罗斯方块 | 启发式 AI 自动对弈，带 1 步前瞻，永不结束 |
 | `matrix-screensaver/` | Matrix 数字雨 | 经典绿色字符雨，支持 `--color/--speed/--font-size` |
 | `battle-city-screensaver/` | 坦克大战 | 黄色玩家坦克 AI 守基地，敌方无限刷新，基地被毁原地重建 |
+| `fakeact-screensaver/` | 假装忙碌终端 | 参考 [fakeact](https://github.com/CH563/fakeact) 移植：25 种伪造忙碌日志（编译 / 安装 / 下载 / 构建 / 扫描 / 挖矿等）无限轮播 |
 
 工作协议：xfce4-screensaver 激活主题时通过环境变量 `XSCREENSAVER_WINDOW` 传入一个 X11 窗口 ID，程序直接用 cairo 绘制到该窗口；变量为 0 时以独立窗口运行，便于本地预览。
 
@@ -23,6 +24,9 @@ xfce4-screensavers/
 ├── battle-city-screensaver/
 │   ├── battle_city_screensaver.py
 │   └── battle-city-screensaver.desktop
+├── fakeact-screensaver/
+│   ├── fakeact_screensaver.py
+│   └── fakeact-screensaver.desktop
 └── README.md
 ```
 
@@ -78,6 +82,7 @@ SAVER_DIR=/usr/libexec/xfce4-screensaver
 sudo install -m 0755 tetris-screensaver/tetris_screensaver.py        "$SAVER_DIR/"
 sudo install -m 0755 matrix-screensaver/matrix_screensaver.py        "$SAVER_DIR/"
 sudo install -m 0755 battle-city-screensaver/battle_city_screensaver.py "$SAVER_DIR/"
+sudo install -m 0755 fakeact-screensaver/fakeact_screensaver.py      "$SAVER_DIR/"
 ```
 
 > 用 `install` 一步完成复制 + 赋可执行权限。也可以 `sudo cp ... && sudo chmod +x ...`。
@@ -90,6 +95,7 @@ mkdir -p ~/.local/share/applications/screensavers
 cp tetris-screensaver/tetris-screensaver.desktop       ~/.local/share/applications/screensavers/
 cp matrix-screensaver/matrix-screensaver.desktop       ~/.local/share/applications/screensavers/
 cp battle-city-screensaver/battle-city-screensaver.desktop ~/.local/share/applications/screensavers/
+cp fakeact-screensaver/fakeact-screensaver.desktop     ~/.local/share/applications/screensavers/
 ```
 
 > 想让所有用户都能用，改放到系统目录 `/usr/share/applications/screensavers/`（需 sudo）。
@@ -102,7 +108,7 @@ xfce4-screensaver --quit 2>/dev/null; xfce4-screensaver &
 
 ## 四、选择主题
 
-**图形界面**：打开 **设置 → 屏保（Screensaver）**，在主题列表里选 `Tetris` / `Matrix Code Rain` / `Battle City`，调「空闲激活延迟」即可预览。
+**图形界面**：打开 **设置 → 屏保（Screensaver）**，在主题列表里选 `Tetris` / `Matrix Code Rain` / `Battle City` / `Fakeact Busy Terminal`，调「空闲激活延迟」即可预览。
 
 **命令行**（以 Battle City 为例）：
 
@@ -127,6 +133,7 @@ xfce4-screensaver-command -d   # 关闭
 python3 tetris-screensaver/tetris_screensaver.py
 python3 matrix-screensaver/matrix_screensaver.py --color blue --speed 1.5
 python3 battle-city-screensaver/battle_city_screensaver.py --speed 1.0
+python3 fakeact-screensaver/fakeact_screensaver.py --speed 1.0
 ```
 
 按 `Esc` 或关窗退出。这是在新机器上验证依赖是否齐全的最快方法——能出画面就说明安装没问题。
@@ -135,8 +142,8 @@ python3 battle-city-screensaver/battle_city_screensaver.py --speed 1.0
 
 ```bash
 SAVER_DIR=/usr/libexec/xfce4-screensaver
-sudo rm -f "$SAVER_DIR"/{tetris,matrix,battle_city}_screensaver.py
-rm -f ~/.local/share/applications/screensavers/{tetris,matrix,battle-city}-screensaver.desktop
+sudo rm -f "$SAVER_DIR"/{tetris,matrix,battle_city,fakeact}_screensaver.py
+rm -f ~/.local/share/applications/screensavers/{tetris,matrix,battle-city,fakeact}-screensaver.desktop
 xfce4-screensaver --quit 2>/dev/null; xfce4-screensaver &
 ```
 
