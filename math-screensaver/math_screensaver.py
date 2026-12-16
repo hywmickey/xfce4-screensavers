@@ -621,6 +621,9 @@ class FractalRenderer:
         self.surf = cairo.ImageSurface(cairo.FORMAT_RGB24, gw, gh)
         self.row = 0
         self.done = False
+        self._version = 0               # 每算过若干行 +1，驱动放大缓存失效
+        self._scaled = None             # 显示尺寸的放大缓存
+        self._scaled_key = None
 
     def compute_rows(self, nrows):
         if self.done:
@@ -639,16 +642,27 @@ class FractalRenderer:
                 data[o + 3] = 255
         self.row = end
         self.surf.mark_dirty()
+        self._version += 1
         if self.row >= self.gh:
             self.done = True
 
     def blit(self, cr, w, h):
-        cr.save()
-        cr.scale(w / self.gw, h / self.gh)
-        cr.set_source_surface(self.surf, 0, 0)
-        cr.get_source().set_filter(cairo.FILTER_GOOD)
+        # GOOD 滤波放大很慢（~13ms），只在有新像素时重建一次放大缓存；
+        # 之后每帧 1:1 贴图仅需 ~1ms
+        key = (w, h, self._version)
+        if self._scaled_key != key:
+            if (self._scaled is None or self._scaled.get_width() != w
+                    or self._scaled.get_height() != h):
+                self._scaled = cairo.ImageSurface(cairo.FORMAT_RGB24, w, h)
+            sctx = cairo.Context(self._scaled)
+            sctx.scale(w / self.gw, h / self.gh)
+            sctx.set_source_surface(self.surf, 0, 0)
+            sctx.get_source().set_filter(cairo.FILTER_GOOD)
+            sctx.paint()
+            del sctx
+            self._scaled_key = key
+        cr.set_source_surface(self._scaled, 0, 0)
         cr.paint()
-        cr.restore()
 
 
 def cosine_palette(n=64, phase=(0.0, 2.1, 4.2), freq=0.45):
@@ -667,8 +681,10 @@ class MandelbrotScene(Scene):
 
     def __init__(self):
         self.level = 0
-        self.renderer = None
+        self.front = None    # 已完成的图像（用于显示）
+        self.back = None     # 正在计算的下一级放大
         self.hold = 0
+        self.front_level = 0
 
     def _make(self):
         gw, gh = 240, 135
@@ -689,20 +705,31 @@ class MandelbrotScene(Scene):
                 return (8, 10, 16)
             return pal[i % len(pal)]
 
-        return FractalRenderer(gw, gh, itf, pal)
+        r = FractalRenderer(gw, gh, itf, pal)
+        r.level = self.level
+        return r
 
     def draw(self, cr, w, h, t, text):
-        if self.renderer is None:
-            self.renderer = self._make()
-        self.renderer.compute_rows(10)
-        self.renderer.blit(cr, w, h)
-        if self.renderer.done:
-            self.hold += 1
-            if self.hold > 24:               # 每层停留 ~0.8s
-                self.hold = 0
-                self.level = (self.level + 1) % 7
-                self.renderer = self._make()
-        text.draw(cr, w * 0.5, h * 0.945, '放大 ×%.1f' % (1.7 ** self.level),
+        # 后台构建下一级放大，算完才交换显示，避免逐行覆盖造成扫屏
+        if self.back is None:
+            if self.front is None:
+                self.back = self._make()
+            else:
+                self.hold += 1
+                if self.hold > 24:           # 每层停留 ~0.8s
+                    self.hold = 0
+                    self.level = (self.level + 1) % 7
+                    self.back = self._make()
+        if self.back is not None:
+            self.back.compute_rows(3)   # 摊薄到更多帧，避免完成帧超时尖峰
+            if self.back.done:
+                self.front, self.back = self.back, None
+                self.front_level = self.front.level
+        if self.front is not None:
+            self.front.blit(cr, w, h)
+        elif self.back is not None:
+            self.back.blit(cr, w, h)         # 仅开场第一次构建期间显示半成品
+        text.draw(cr, w * 0.5, h * 0.945, '放大 ×%.1f' % (1.7 ** self.front_level),
                   DIM, center=True)
 
 
@@ -715,7 +742,8 @@ class JuliaScene(Scene):
     duration = 26.0
 
     def __init__(self):
-        self.renderer = None
+        self.front = None    # 已完成的图像（用于显示）
+        self.back = None     # 正在计算的下一张
         self.ang = -1.0
 
     def _make(self, ang):
@@ -733,18 +761,26 @@ class JuliaScene(Scene):
                 i += 1
             return (8, 10, 16) if i >= max_iter else pal[i % len(pal)]
 
-        return FractalRenderer(gw, gh, itf, pal)
+        r = FractalRenderer(gw, gh, itf, pal)
+        r.ang = ang
+        return r
 
     def draw(self, cr, w, h, t, text):
-        if self.renderer is None or self.renderer.done:
-            self.ang = -1.0 + t * 0.30
-            self.renderer = self._make(self.ang)
-        self.renderer.compute_rows(24)
-        self.renderer.blit(cr, w, h)
+        self.ang = -1.0 + t * 0.25
+        # 后台分两帧算完整张（~12ms/帧）再交换显示，15 次/秒更新：
+        # 避免「边算边显示」导致新旧参数分界线扫屏的闪烁
+        if self.back is None:
+            self.back = self._make(self.ang)
+        self.back.compute_rows(self.back.gh // 2 + 1)
+        if self.back.done:
+            self.front, self.back = self.back, self._make(self.ang)
+        if self.front is not None:
+            self.front.blit(cr, w, h)
+        ang = self.front.ang if self.front is not None else self.ang
         text.draw(cr, w * 0.5, h * 0.945,
-                  'c = %.3f %s %.3fi' % (0.7885 * math.cos(self.ang),
-                                         '+' if math.sin(self.ang) >= 0 else '−',
-                                         abs(0.7885 * math.sin(self.ang))),
+                  'c = %.3f %s %.3fi' % (0.7885 * math.cos(ang),
+                                         '+' if math.sin(ang) >= 0 else '−',
+                                         abs(0.7885 * math.sin(ang))),
                   DIM, center=True)
 
 
@@ -761,7 +797,8 @@ class NewtonScene(Scene):
 
     def __init__(self):
         self.level = 0
-        self.renderer = None
+        self.front = None
+        self.back = None
         self.hold = 0
 
     def _make(self):
@@ -798,16 +835,24 @@ class NewtonScene(Scene):
         return FractalRenderer(gw, gh, itf, None)
 
     def draw(self, cr, w, h, t, text):
-        if self.renderer is None:
-            self.renderer = self._make()
-        self.renderer.compute_rows(12)
-        self.renderer.blit(cr, w, h)
-        if self.renderer.done:
-            self.hold += 1
-            if self.hold > 24:
-                self.hold = 0
-                self.level = (self.level + 1) % 6
-                self.renderer = self._make()
+        # 后台构建下一级放大，算完才交换显示（同曼德博，避免扫屏）
+        if self.back is None:
+            if self.front is None:
+                self.back = self._make()
+            else:
+                self.hold += 1
+                if self.hold > 24:
+                    self.hold = 0
+                    self.level = (self.level + 1) % 6
+                    self.back = self._make()
+        if self.back is not None:
+            self.back.compute_rows(4)   # 摊薄到更多帧，避免完成帧超时尖峰
+            if self.back.done:
+                self.front, self.back = self.back, None
+        if self.front is not None:
+            self.front.blit(cr, w, h)
+        elif self.back is not None:
+            self.back.blit(cr, w, h)
 
 
 class KochScene(Scene):
