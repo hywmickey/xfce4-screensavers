@@ -1,0 +1,13 @@
+[Desktop Entry]
+Name=Math Beauty
+Name[zh_CN]=数学之美
+Comment=Classic curves, fractals, chaos and animated proofs screensaver
+Comment[zh_CN]=数学之美屏保：经典曲线 / 分形 / 混沌系统 / 动态证明动画轮播（30 个场景）
+Exec=/usr/libexec/xfce4-screensaver/math_screensaver.py --speed 1.0
+TryExec=/usr/libexec/xfce4-screensaver/math_screensaver.py
+StartupNotify=false
+Terminal=false
+Type=Application
+Categories=Screensaver;
+OnlyShowIn=XFCE;
+Hidden=true

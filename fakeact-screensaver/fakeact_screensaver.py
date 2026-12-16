@@ -27,6 +27,7 @@ import random
 import argparse
 import traceback
 
+import cairo
 import gi
 gi.require_version('Gtk', '3.0')
 gi.require_version('GdkX11', '3.0')
@@ -2160,6 +2161,15 @@ class FakeTerminal:
 
         self._layout = None
         self._line_h = int(self.font_size * 1.45)
+        self._surface = None    # 离屏双缓冲 surface（嵌入模式用）
+
+    def _ensure_surface(self, w, h):
+        """返回一个尺寸为 (w,h) 的离屏 ARGB surface，尺寸变化时重建。"""
+        if (self._surface is None or
+                self._surface.get_width() != w or
+                self._surface.get_height() != h):
+            self._surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
+        return self._surface
 
     # ---- 懒加载 Pango 布局 ----
     def _ensure_layout(self, cr):
@@ -2311,9 +2321,20 @@ def run_embedded(args, wid):
             w, h = fw.get_width(), fw.get_height()
             if w <= 0 or h <= 0:
                 return True  # 窗口尚未配置好，下一帧再试
+            # 离屏双缓冲：先把整帧完整绘制到 ImageSurface，再一次性贴到窗口，
+            # 避免直接在 X11 窗口上「先清屏后逐段画字」造成的闪烁
+            # （cryptomining 等模块每行色段多、绘制耗时长，直绘时黑帧尤其明显）。
+            surf = term._ensure_surface(w, h)
+            ocr = cairo.Context(surf)
+            try:
+                term.draw(ocr, w, h)
+            finally:
+                del ocr
+            surf.flush()
             cr = Gdk.cairo_create(fw)
             try:
-                term.draw(cr, w, h)
+                cr.set_source_surface(surf, 0, 0)
+                cr.paint()
             finally:
                 del cr  # 释放 cairo context
             term.step(1000 / FPS)

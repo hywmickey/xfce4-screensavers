@@ -1,6 +1,6 @@
 # xfce4-screensavers
 
-四个自定义的 xfce4-screensaver 屏保主题，全部用 Python + cairo 绘制，无需交互、无限自动运行：
+五个自定义的 xfce4-screensaver 屏保主题，全部用 Python + cairo 绘制，无需交互、无限自动运行：
 
 | 目录 | 主题 | 说明 |
 |---|---|---|
@@ -8,6 +8,7 @@
 | `matrix-screensaver/` | Matrix 数字雨 | 经典绿色字符雨，支持 `--color/--speed/--font-size` |
 | `battle-city-screensaver/` | 坦克大战 | 黄色玩家坦克 AI 守基地，敌方无限刷新，基地被毁原地重建 |
 | `fakeact-screensaver/` | 假装忙碌终端 | 参考 [fakeact](https://github.com/CH563/fakeact) 移植：25 种伪造忙碌日志（编译 / 安装 / 下载 / 构建 / 扫描 / 挖矿等）无限轮播 |
+| `math-screensaver/` | 数学之美 | 30 个数学动画场景轮播：经典曲线（心形线/玫瑰线/万花尺/乘法表圆）、分形（曼德博/朱利亚/牛顿/科赫/龙曲线/巴恩斯利蕨）、混沌（洛伦兹/De Jong 吸引子/双摆）、动态证明（勾股定理/割圆术/傅里叶级数/欧拉公式/外角和/Ulam 螺旋等） |
 
 工作协议：xfce4-screensaver 激活主题时通过环境变量 `XSCREENSAVER_WINDOW` 传入一个 X11 窗口 ID，程序直接用 cairo 绘制到该窗口；变量为 0 时以独立窗口运行，便于本地预览。
 
@@ -27,6 +28,9 @@ xfce4-screensavers/
 ├── fakeact-screensaver/
 │   ├── fakeact_screensaver.py
 │   └── fakeact-screensaver.desktop
+├── math-screensaver/
+│   ├── math_screensaver.py
+│   └── math-screensaver.desktop
 └── README.md
 ```
 
@@ -83,6 +87,7 @@ sudo install -m 0755 tetris-screensaver/tetris_screensaver.py        "$SAVER_DIR
 sudo install -m 0755 matrix-screensaver/matrix_screensaver.py        "$SAVER_DIR/"
 sudo install -m 0755 battle-city-screensaver/battle_city_screensaver.py "$SAVER_DIR/"
 sudo install -m 0755 fakeact-screensaver/fakeact_screensaver.py      "$SAVER_DIR/"
+sudo install -m 0755 math-screensaver/math_screensaver.py            "$SAVER_DIR/"
 ```
 
 > 用 `install` 一步完成复制 + 赋可执行权限。也可以 `sudo cp ... && sudo chmod +x ...`。
@@ -96,6 +101,7 @@ cp tetris-screensaver/tetris-screensaver.desktop       ~/.local/share/applicatio
 cp matrix-screensaver/matrix-screensaver.desktop       ~/.local/share/applications/screensavers/
 cp battle-city-screensaver/battle-city-screensaver.desktop ~/.local/share/applications/screensavers/
 cp fakeact-screensaver/fakeact-screensaver.desktop     ~/.local/share/applications/screensavers/
+cp math-screensaver/math-screensaver.desktop           ~/.local/share/applications/screensavers/
 ```
 
 > 想让所有用户都能用，改放到系统目录 `/usr/share/applications/screensavers/`（需 sudo）。
@@ -108,7 +114,7 @@ xfce4-screensaver --quit 2>/dev/null; xfce4-screensaver &
 
 ## 四、选择主题
 
-**图形界面**：打开 **设置 → 屏保（Screensaver）**，在主题列表里选 `Tetris` / `Matrix Code Rain` / `Battle City` / `Fakeact Busy Terminal`，调「空闲激活延迟」即可预览。
+**图形界面**：打开 **设置 → 屏保（Screensaver）**，在主题列表里选 `Tetris` / `Matrix Code Rain` / `Battle City` / `Fakeact Busy Terminal` / `Math Beauty`，调「空闲激活延迟」即可预览。
 
 **命令行**（以 Battle City 为例）：
 
@@ -134,6 +140,9 @@ python3 tetris-screensaver/tetris_screensaver.py
 python3 matrix-screensaver/matrix_screensaver.py --color blue --speed 1.5
 python3 battle-city-screensaver/battle_city_screensaver.py --speed 1.0
 python3 fakeact-screensaver/fakeact_screensaver.py --speed 1.0
+python3 math-screensaver/math_screensaver.py --speed 1.0
+python3 math-screensaver/math_screensaver.py --list            # 列出 30 个场景名
+python3 math-screensaver/math_screensaver.py --scene mandelbrot  # 只播放指定场景
 ```
 
 按 `Esc` 或关窗退出。这是在新机器上验证依赖是否齐全的最快方法——能出画面就说明安装没问题。
@@ -142,8 +151,8 @@ python3 fakeact-screensaver/fakeact_screensaver.py --speed 1.0
 
 ```bash
 SAVER_DIR=/usr/libexec/xfce4-screensaver
-sudo rm -f "$SAVER_DIR"/{tetris,matrix,battle_city,fakeact}_screensaver.py
-rm -f ~/.local/share/applications/screensavers/{tetris,matrix,battle-city,fakeact}-screensaver.desktop
+sudo rm -f "$SAVER_DIR"/{tetris,matrix,battle_city,fakeact,math}_screensaver.py
+rm -f ~/.local/share/applications/screensavers/{tetris,matrix,battle-city,fakeact,math}-screensaver.desktop
 xfce4-screensaver --quit 2>/dev/null; xfce4-screensaver &
 ```
 
